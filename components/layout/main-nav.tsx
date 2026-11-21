@@ -5,10 +5,14 @@ import { usePathname } from "next/navigation"
 import { cn } from "cn"
 
 import { isActivePath, navItems } from "./nav-config"
+import { useSession } from "@/lib/auth-client"
 
 function MainNav({ className }: { className?: string }) {
   const pathname = usePathname()
+  const {data: session} = useSession();
 
+  console.log("Session in MainNav:", session); // Debugging line
+  
   return (
     <nav aria-label="Main" className={cn("hidden lg:block", className)}>
       <ul className="flex items-center gap-0.5">
