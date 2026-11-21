@@ -1,11 +1,9 @@
-import React from 'react';
+import { MyEquipmentsList } from "@/components/equipment/my-equipments-list"
 
-const MyEquipmentPage = () => {
-    return (
-        <div>
-            <h2>My equipments</h2>
-        </div>
-    );
-};
-
-export default MyEquipmentPage;
+export default function MyEquipmentsPage() {
+  return (
+    <main className="p-2 sm:p-6">
+      <MyEquipmentsList />
+    </main>
+  )
+}
