@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { ChevronRight, Menu, X } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
+import { ChevronRight, LayoutDashboard, LogOut, Menu, X } from "lucide-react"
 import { cn } from "cn"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -15,11 +15,21 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { authClient, useSession } from "@/lib/auth-client"
+import { getDashboardHref, getInitials } from "@/lib/dashboard"
 import { Brand } from "./brand"
 import { isActivePath, navItems } from "./nav-config"
 
 function MobileNav() {
   const pathname = usePathname()
+  const router = useRouter()
+  const { data: session } = useSession()
+
+  async function handleLogout() {
+    await authClient.signOut()
+    router.push("/")
+    router.refresh()
+  }
 
   return (
     <Sheet>
@@ -93,41 +103,94 @@ function MobileNav() {
         </nav>
 
         <SheetFooter className="gap-2 border-t border-white/10 px-5 py-5">
-          <SheetClose
-            nativeButton={false}
-            render={
-              <Link
-                href="/signin"
-                className={cn(
-                  buttonVariants({
-                    variant: "outline",
-                    size: "lg",
-                    className:
-                      "h-11 w-full border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white",
-                  })
-                )}
-              />
-            }
-          >
-            Login
-          </SheetClose>
-          <SheetClose
-            nativeButton={false}
-            render={
-              <Link
-                href="/signup"
-                className={cn(
-                  buttonVariants({
-                    size: "lg",
-                    className:
-                      "h-11 w-full bg-white font-semibold text-black hover:bg-white/90",
-                  })
-                )}
-              />
-            }
-          >
-            Register
-          </SheetClose>
+          {session?.user ? (
+            <>
+              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3">
+                <div className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-xs font-semibold text-black">
+                  {getInitials(session.user.name)}
+                </div>
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-sm font-semibold text-white">
+                    {session.user.name}
+                  </p>
+                  <p className="truncate text-xs text-white/45">
+                    {session.user.email}
+                  </p>
+                </div>
+              </div>
+
+              <SheetClose
+                nativeButton={false}
+                render={
+                  <Link
+                    href={getDashboardHref(session.user.role)}
+                    className={cn(
+                      buttonVariants({
+                        size: "lg",
+                        className:
+                          "h-11 w-full bg-white font-semibold text-black hover:bg-white/90",
+                      })
+                    )}
+                  />
+                }
+              >
+                <LayoutDashboard aria-hidden="true" className="size-4" />
+                Dashboard
+              </SheetClose>
+
+              <SheetClose
+                render={
+                  <Button
+                    onClick={handleLogout}
+                    variant="outline"
+                    size="lg"
+                    className="h-11 w-full border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  />
+                }
+              >
+                <LogOut aria-hidden="true" className="size-4" />
+                Logout
+              </SheetClose>
+            </>
+          ) : (
+            <>
+              <SheetClose
+                nativeButton={false}
+                render={
+                  <Link
+                    href="/signin"
+                    className={cn(
+                      buttonVariants({
+                        variant: "outline",
+                        size: "lg",
+                        className:
+                          "h-11 w-full border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white",
+                      })
+                    )}
+                  />
+                }
+              >
+                Login
+              </SheetClose>
+              <SheetClose
+                nativeButton={false}
+                render={
+                  <Link
+                    href="/signup"
+                    className={cn(
+                      buttonVariants({
+                        size: "lg",
+                        className:
+                          "h-11 w-full bg-white font-semibold text-black hover:bg-white/90",
+                      })
+                    )}
+                  />
+                }
+              >
+                Register
+              </SheetClose>
+            </>
+          )}
           <p className="pt-2 text-center text-xs text-white/35">
             Rent smarter. Work better.
           </p>

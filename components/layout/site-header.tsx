@@ -2,11 +2,12 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Search } from "lucide-react"
+import { LayoutDashboard, Search } from "lucide-react"
 import { cn } from "cn"
 
 import { buttonVariants, Button } from "@/components/ui/button"
 import { useSession, authClient } from "@/lib/auth-client"
+import { getDashboardHref } from "@/lib/dashboard"
 import { Brand } from "./brand"
 import { MainNav } from "./main-nav"
 import { MobileNav } from "./mobile-nav"
@@ -50,12 +51,25 @@ function SiteHeader() {
 
           {session?.user ? (
             <div className="hidden items-center gap-2 sm:flex">
-              <span className="text-sm font-medium text-white/80">
+              <span className="hidden text-sm font-medium text-white/80 xl:inline">
                 Welcome,{" "}
                 <span className="font-semibold text-white">
                   {session.user.name}
                 </span>
               </span>
+              <Link
+                href={getDashboardHref(session.user.role)}
+                className={cn(
+                  buttonVariants({
+                    size: "lg",
+                    className:
+                      "rounded-xl bg-white px-4 font-semibold text-black shadow-sm hover:bg-white/90",
+                  })
+                )}
+              >
+                <LayoutDashboard aria-hidden="true" className="size-4" />
+                Dashboard
+              </Link>
               <Button
                 onClick={handleLogout}
                 variant="ghost"
