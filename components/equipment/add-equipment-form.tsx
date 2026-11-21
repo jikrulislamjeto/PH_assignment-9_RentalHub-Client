@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useSession } from "@/lib/auth-client"
+import { createEquipment } from "@/lib/actions/equipments"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -78,6 +80,7 @@ const selectClass =
 
 export function AddEquipmentForm() {
   const router = useRouter()
+  const { data: session } = useSession()
 
   const [form, setForm] = React.useState<EquipmentFormData>({
     name: "",
@@ -131,36 +134,50 @@ export function AddEquipmentForm() {
     setIsLoading(true)
     setNotification(null)
 
-    const payload: EquipmentFormData = {
+    const payload = {
       ...form,
       name: form.name.trim(),
       location: form.location.trim(),
       description: form.description.trim(),
       brand: form.brand.trim(),
       model: form.model.trim(),
+      price: Number(form.price),
+      quantity: Number(form.quantity) || 1,
       imageUrls: form.imageUrls.trim(),
       terms: form.terms.trim(),
+      status: "Pending",
+      owner: {
+        id: session?.user?.id || "",
+        name: session?.user?.name || "Equipment Owner",
+        email: session?.user?.email || "",
+        image: session?.user?.image || "",
+      },
+      createdAt: new Date().toISOString(),
     }
 
-    console.log("[Add Equipment] Collected data:", payload)
+    try {
+      const result = await createEquipment(payload)
+      console.log("[Add Equipment] Saved to database:", result)
 
-    // TODO: replace with your real API call:
-    // const res = await fetch("/api/equipments", {
-    //   method: "POST",
-    //   headers: { "Content-Type": "application/json" },
-    //   body: JSON.stringify(payload),
-    // })
+      setNotification({
+        type: "success",
+        message: "Equipment Listed Successfully!",
+        details: `"${payload.name}" has been saved to the database.`,
+      })
 
-    await new Promise((r) => setTimeout(r, 800)) // simulated delay
-
-    setIsLoading(false)
-    setNotification({
-      type: "success",
-      message: "Equipment Listed!",
-      details: `"${payload.name}" has been added to your listings.`,
-    })
-
-    setTimeout(() => router.push("/dashboard/owner/equipments"), 1200)
+      setTimeout(() => router.push("/dashboard/owner/equipment"), 1200)
+    } catch (err: unknown) {
+      console.error("[Add Equipment] Save error:", err)
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to save equipment. Please check database connection."
+      setNotification({
+        type: "error",
+        message: "Failed to Add Equipment",
+        details: errorMsg,
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -435,7 +452,7 @@ export function AddEquipmentForm() {
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Saving...
+                Saving to Database...
               </>
             ) : (
               <>
