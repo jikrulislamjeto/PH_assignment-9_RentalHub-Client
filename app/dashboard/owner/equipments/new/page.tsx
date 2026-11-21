@@ -1,11 +1,9 @@
-import React from 'react';
+import { AddEquipmentForm } from "@/components/equipment/add-equipment-form"
 
-const NewEquipmentPage = () => {
-    return (
-        <div>
-            <h2>Add equipment</h2>
-        </div>
-    );
-};
-
-export default NewEquipmentPage;
+export default function NewEquipmentPage() {
+  return (
+    <main className="p-6">
+      <AddEquipmentForm />
+    </main>
+  )
+}
