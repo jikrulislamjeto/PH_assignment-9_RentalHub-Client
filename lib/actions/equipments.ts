@@ -22,65 +22,73 @@ export interface EquipmentPayload {
   [key: string]: unknown
 }
 
-const getBaseUrl = () => {
-  let url = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
-  if (url.startsWith("https://localhost")) {
-    url = url.replace("https://localhost", "http://localhost");
+const EQUIPMENTS_PATH = "/equipments"
+
+/**
+ * Ordered list of API bases to try.
+ * 1. `NEXT_PUBLIC_API_BASE_URL` (external Express/API server), if configured.
+ * 2. Same-origin Next.js Route Handler (`/api/equipments`).
+ */
+const getApiBases = (): string[] => {
+  const bases: string[] = []
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim()
+
+  if (configured) {
+    const normalized = configured
+      .replace(/^https:\/\/localhost/, "http://localhost")
+      .replace(/\/+$/, "")
+
+    if (normalized) bases.push(normalized)
   }
-  return url.replace(/\/$/, "");
-};
+
+  // Empty string = same origin. The Next.js API lives under /api.
+  bases.push("")
+
+  return bases
+}
+
+const buildUrl = (base: string, query = "") => {
+  const path = base ? `${base}${EQUIPMENTS_PATH}` : `/api${EQUIPMENTS_PATH}`
+  return query ? `${path}?${query}` : path
+}
+
+async function requestEquipments(init?: RequestInit, query = ""): Promise<unknown> {
+  const failures: string[] = []
+
+  for (const base of getApiBases()) {
+    const url = buildUrl(base, query)
+
+    try {
+      const res = await fetch(url, init)
+
+      if (res.ok) {
+        return await res.json()
+      }
+
+      const body = await res.json().catch(() => null)
+      failures.push(`${url} -> ${res.status}${body?.message ? ` (${body.message})` : ""}`)
+    } catch (err) {
+      failures.push(`${url} -> ${err instanceof Error ? err.message : "network error"}`)
+    }
+  }
+
+  throw new Error(`Equipment API request failed. ${failures.join("; ")}`)
+}
 
 export const createEquipment = async (data: EquipmentPayload) => {
-  const baseUrl = getBaseUrl();
-
-  // 1. Try Express backend server first
-  try {
-    const res = await fetch(`${baseUrl}/equipments`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn("Express server unavailable, falling back to Next.js API route:", err);
-  }
-
-  // 2. Fallback to Next.js API route (saving directly to MongoDB)
-  const localRes = await fetch("/api/equipments", {
+  return requestEquipments({
     method: "POST",
     headers: {
       "content-type": "application/json",
     },
     body: JSON.stringify(data),
-  });
-
-  if (!localRes.ok) {
-    const errorBody = await localRes.json().catch(() => ({}));
-    throw new Error(errorBody.message || "Failed to save equipment");
-  }
-
-  return await localRes.json();
-};
+  })
+}
 
 export const getEquipments = async () => {
-  const baseUrl = getBaseUrl();
-  try {
-    const res = await fetch(`${baseUrl}/equipments`, { cache: "no-store" });
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn("Express server GET failed, falling back to Next.js API route:", err);
-  }
+  return requestEquipments({ cache: "no-store" })
+}
 
-  const localRes = await fetch("/api/equipments", { cache: "no-store" });
-  if (localRes.ok) {
-    return await localRes.json();
-  }
-  return [];
-};
+export const deleteEquipment = async (id: string) => {
+  return requestEquipments({ method: "DELETE" }, `id=${encodeURIComponent(id)}`)
+}

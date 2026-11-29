@@ -202,11 +202,10 @@ export function AddEquipmentForm() {
         <div
           role="status"
           aria-live="polite"
-          className={`flex items-start gap-3 rounded-xl border p-3.5 text-sm ${
-            notification.type === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-              : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-          }`}
+          className={`flex items-start gap-3 rounded-xl border p-3.5 text-sm ${notification.type === "success"
+            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+            : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+            }`}
         >
           {notification.type === "success" ? (
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
