@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import type { LucideIcon } from "lucide-react"
 import {
   BarChart3,
   CalendarClock,
@@ -35,17 +34,11 @@ import { useSession } from "@/lib/auth-client"
 import {
   getInitials,
   resolveDashboardRole,
-  type DashboardRole,
 } from "@/lib/dashboard"
+import type { DashboardMenuItem, DashboardRole } from "@/types"
 
-export type DashboardMenuItem = {
-  id: string
-  name: string
-  url: string
-  icon: LucideIcon
-  /** Overview links should only highlight on an exact match, not on their sub-pages. */
-  exact?: boolean
-}
+// Kept for backwards compatibility with existing imports.
+export type { DashboardMenuItem } from "@/types"
 
 export const menuItemsByRole: Record<DashboardRole, DashboardMenuItem[]> = {
   Customer: [

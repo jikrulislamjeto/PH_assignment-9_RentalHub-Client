@@ -3,33 +3,18 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
-  CheckCircle2,
-  AlertCircle,
-  X,
-} from "lucide-react"
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { NotificationBanner } from "@/components/ui/notification-banner"
 import { GoogleButton } from "./google-button"
 import { authClient } from "@/lib/auth-client"
+import type { SignInData, SignInFormProps } from "@/types"
 
-export interface SignInData {
-  email: string
-  password: string
-  rememberMe: boolean
-  submittedAt: string
-}
-
-interface SignInFormProps {
-  onDataCollected?: (data: SignInData) => void
-}
+// Kept for backwards compatibility with existing imports.
+export type { SignInData, SignInFormProps } from "@/types"
 
 export function SignInForm({ onDataCollected }: SignInFormProps) {
   const router = useRouter()
@@ -142,43 +127,12 @@ export function SignInForm({ onDataCollected }: SignInFormProps) {
   return (
     <div className="space-y-5">
       {/* Dynamic Feedback Notification Banner */}
-      {notification && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`relative flex items-start gap-3 rounded-xl border p-3.5 text-xs transition-all ${
-            notification.type === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-              : notification.type === "error"
-              ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-              : "border-sky-500/30 bg-sky-500/10 text-sky-300"
-          }`}
-        >
-          {notification.type === "success" && (
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-400 mt-0.5" />
-          )}
-          {notification.type === "error" && (
-            <AlertCircle className="size-4 shrink-0 text-rose-400 mt-0.5" />
-          )}
-          {notification.type === "info" && (
-            <AlertCircle className="size-4 shrink-0 text-sky-400 mt-0.5" />
-          )}
-          <div className="flex-1">
-            <p className="font-semibold">{notification.message}</p>
-            {notification.details && (
-              <p className="mt-0.5 text-white/70">{notification.details}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-white/40 hover:text-white transition-colors"
-            aria-label="Dismiss notification"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      )}
+      <NotificationBanner
+        notification={notification}
+        onDismiss={() => setNotification(null)}
+        variant="dark"
+        className="text-xs"
+      />
 
       {/* Main Sign In Form */}
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>

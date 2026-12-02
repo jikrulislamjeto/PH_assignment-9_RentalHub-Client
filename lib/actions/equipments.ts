@@ -1,26 +1,7 @@
-export interface EquipmentPayload {
-  name: string
-  category: string
-  description: string
-  price: number | string
-  rentalType: string
-  quantity: number | string
-  brand: string
-  model: string
-  condition: string
-  location: string
-  imageUrls: string
-  terms: string
-  status?: string
-  owner?: {
-    id: string
-    name: string
-    email: string
-    image: string
-  }
-  createdAt?: string
-  [key: string]: unknown
-}
+import { equipmentFiltersToQuery } from "@/lib/equipment-query"
+import type { EquipmentFilters, EquipmentPayload } from "@/types"
+
+export type { EquipmentPayload } from "@/types"
 
 const EQUIPMENTS_PATH = "/equipments"
 
@@ -52,7 +33,10 @@ const buildUrl = (base: string, query = "") => {
   return query ? `${path}?${query}` : path
 }
 
-async function requestEquipments(init?: RequestInit, query = ""): Promise<unknown> {
+async function requestEquipments(
+  init?: RequestInit,
+  query = ""
+): Promise<unknown> {
   const failures: string[] = []
 
   for (const base of getApiBases()) {
@@ -66,9 +50,13 @@ async function requestEquipments(init?: RequestInit, query = ""): Promise<unknow
       }
 
       const body = await res.json().catch(() => null)
-      failures.push(`${url} -> ${res.status}${body?.message ? ` (${body.message})` : ""}`)
+      failures.push(
+        `${url} -> ${res.status}${body?.message ? ` (${body.message})` : ""}`
+      )
     } catch (err) {
-      failures.push(`${url} -> ${err instanceof Error ? err.message : "network error"}`)
+      failures.push(
+        `${url} -> ${err instanceof Error ? err.message : "network error"}`
+      )
     }
   }
 
@@ -85,10 +73,15 @@ export const createEquipment = async (data: EquipmentPayload) => {
   })
 }
 
-export const getEquipments = async () => {
-  return requestEquipments({ cache: "no-store" })
+/** Fetches equipment, optionally filtered by the shared query contract. */
+export const getEquipments = async (filters: EquipmentFilters = {}) => {
+  const query = equipmentFiltersToQuery(filters).replace(/^\?/, "")
+  return requestEquipments({ cache: "no-store" }, query)
 }
 
 export const deleteEquipment = async (id: string) => {
-  return requestEquipments({ method: "DELETE" }, `id=${encodeURIComponent(id)}`)
+  return requestEquipments(
+    { method: "DELETE" },
+    `id=${encodeURIComponent(id)}`
+  )
 }

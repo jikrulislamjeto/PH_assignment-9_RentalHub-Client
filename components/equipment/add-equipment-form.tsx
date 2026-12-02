@@ -3,80 +3,38 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
-  Package,
-  Tag,
   DollarSign,
   FileText,
-  MapPin,
-  Layers,
-  CheckCircle2,
-  AlertCircle,
-  X,
-  Loader2,
-  Plus,
-  Wrench,
   Image as ImageIcon,
+  Layers,
+  Loader2,
+  MapPin,
+  Package,
+  Plus,
+  Tag,
+  Wrench,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { NotificationBanner } from "@/components/ui/notification-banner"
 import { Textarea } from "@/components/ui/textarea"
+import { FormField, SelectField } from "@/components/forms/form-field"
 import { useSession } from "@/lib/auth-client"
 import { createEquipment } from "@/lib/actions/equipments"
+import {
+  EQUIPMENT_CATEGORY_OPTIONS,
+  EQUIPMENT_CONDITIONS,
+  RENTAL_TYPE_OPTIONS,
+} from "@/lib/constants/equipment"
+import type {
+  EquipmentFormData,
+  EquipmentPayload,
+  NotificationMessage,
+} from "@/types"
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-export interface EquipmentFormData {
-  name: string
-  category: string
-  description: string
-  price: string
-  rentalType: string
-  quantity: string
-  brand: string
-  model: string
-  condition: string
-  location: string
-  imageUrls: string
-  terms: string
-}
-
-type Notification = {
-  type: "success" | "error"
-  message: string
-  details?: string
-}
-
-// ─── Constants ───────────────────────────────────────────────────────────────
-
-const CATEGORIES = [
-  "Construction Equipment",
-  "Photography Equipment",
-  "Vehicles & Transportation",
-  "Agriculture Equipment",
-  "Electronics",
-  "Event Equipment",
-  "Cleaning Equipment",
-  "Material Handling",
-  "Power Equipment",
-]
-
-const RENTAL_TYPES = ["Daily", "Weekly", "Monthly"]
-
-const CONDITIONS = [
-  { label: "Brand New", value: "New" },
-  { label: "Excellent", value: "Excellent" },
-  { label: "Good", value: "Good" },
-  { label: "Fair", value: "Fair" },
-]
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const selectClass =
-  "h-8 w-full appearance-none rounded-lg border border-input bg-background px-3 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-
-// ─── Component ───────────────────────────────────────────────────────────────
+// Kept for backwards compatibility with existing imports.
+export type { EquipmentFormData } from "@/types"
 
 export function AddEquipmentForm() {
   const router = useRouter()
@@ -98,22 +56,37 @@ export function AddEquipmentForm() {
   })
 
   const [isLoading, setIsLoading] = React.useState(false)
-  const [notification, setNotification] = React.useState<Notification | null>(null)
+  const [notification, setNotification] =
+    React.useState<NotificationMessage | null>(null)
 
   // ── Generic field setter ───────────────────────────────────────────────────
 
   function set(key: keyof EquipmentFormData) {
     return (
-      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
-    ) => setForm((prev) => ({ ...prev, [key]: e.target.value }))
+      event: React.ChangeEvent<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >
+    ) => setForm((prev) => ({ ...prev, [key]: event.target.value }))
+  }
+
+  function setField<K extends keyof EquipmentFormData>(
+    key: K,
+    value: EquipmentFormData[K]
+  ) {
+    setForm((prev) => ({ ...prev, [key]: value }))
   }
 
   // ── Submit ─────────────────────────────────────────────────────────────────
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
 
-    if (!form.name.trim() || !form.category || !form.location.trim() || !form.price) {
+    if (
+      !form.name.trim() ||
+      !form.category ||
+      !form.location.trim() ||
+      !form.price
+    ) {
       setNotification({
         type: "error",
         message: "Missing Required Fields",
@@ -134,7 +107,7 @@ export function AddEquipmentForm() {
     setIsLoading(true)
     setNotification(null)
 
-    const payload = {
+    const payload: EquipmentPayload = {
       ...form,
       name: form.name.trim(),
       location: form.location.trim(),
@@ -169,7 +142,9 @@ export function AddEquipmentForm() {
     } catch (err: unknown) {
       console.error("[Add Equipment] Save error:", err)
       const errorMsg =
-        err instanceof Error ? err.message : "Failed to save equipment. Please check database connection."
+        err instanceof Error
+          ? err.message
+          : "Failed to save equipment. Please check database connection."
       setNotification({
         type: "error",
         message: "Failed to Add Equipment",
@@ -190,57 +165,30 @@ export function AddEquipmentForm() {
           <Package className="size-5" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">List New Machinery or Gear</h1>
+          <h1 className="text-xl font-semibold tracking-tight">
+            List New Machinery or Gear
+          </h1>
           <p className="text-xs text-muted-foreground">
-            Provide accurate specs, images, and rental rates to get verified and rented faster.
+            Provide accurate specs, images, and rental rates to get verified and
+            rented faster.
           </p>
         </div>
       </div>
 
-      {/* Notification Banner */}
-      {notification && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`flex items-start gap-3 rounded-xl border p-3.5 text-sm ${notification.type === "success"
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-            : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-            }`}
-        >
-          {notification.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-          ) : (
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          )}
-          <div className="flex-1">
-            <p className="font-semibold">{notification.message}</p>
-            {notification.details && (
-              <p className="mt-0.5 text-xs opacity-80">{notification.details}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            aria-label="Dismiss"
-            className="opacity-50 transition-opacity hover:opacity-100"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      )}
+      <NotificationBanner
+        notification={notification}
+        onDismiss={() => setNotification(null)}
+      />
 
       {/* Form Card */}
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="rounded-2xl border bg-card p-6 shadow-sm space-y-5"
+        className="space-y-5 rounded-2xl border bg-card p-6 shadow-sm"
       >
         {/* ── Row 1: Name + Category ── */}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-name" required>
-              Equipment Name
-            </Label>
+          <FormField label="Equipment Name" htmlFor="eq-name" required>
             <Input
               id="eq-name"
               name="name"
@@ -250,40 +198,31 @@ export function AddEquipmentForm() {
               icon={<Package className="size-4" />}
               required
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-category" required>
-              Category
-            </Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-muted-foreground">
-                <Layers className="size-4" />
-              </span>
-              <select
-                id="eq-category"
-                name="category"
-                value={form.category}
-                onChange={set("category")}
-                required
-                className={`${selectClass} pl-10`}
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+          <SelectField
+            id="eq-category"
+            name="category"
+            label="Category"
+            required
+            value={form.category}
+            onChange={(value) => setField("category", value)}
+            options={EQUIPMENT_CATEGORY_OPTIONS}
+            icon={<Layers className="size-4" />}
+          />
         </div>
 
         {/* ── Description ── */}
-        <div className="space-y-1.5">
-          <Label htmlFor="eq-description" required>
-            <FileText className="mr-1 inline size-3.5 opacity-70" />
-            Description
-          </Label>
+        <FormField
+          htmlFor="eq-description"
+          label={
+            <>
+              <FileText className="mr-1 inline size-3.5 opacity-70" />
+              Description
+            </>
+          }
+          required
+        >
           <Textarea
             id="eq-description"
             name="description"
@@ -293,14 +232,15 @@ export function AddEquipmentForm() {
             onChange={set("description")}
             required
           />
-        </div>
+        </FormField>
 
         {/* ── Row 2: Price + Rental Type + Quantity ── */}
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-price" required>
-              Rental Price (৳ / $)
-            </Label>
+          <FormField
+            label="Rental Price (৳ / $)"
+            htmlFor="eq-price"
+            required
+          >
             <Input
               id="eq-price"
               name="price"
@@ -312,32 +252,23 @@ export function AddEquipmentForm() {
               icon={<DollarSign className="size-4" />}
               required
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-rental-type" required>
-              Rental Type
-            </Label>
-            <select
-              id="eq-rental-type"
-              name="rentalType"
-              value={form.rentalType}
-              onChange={set("rentalType")}
-              required
-              className={selectClass}
-            >
-              {RENTAL_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id="eq-rental-type"
+            name="rentalType"
+            label="Rental Type"
+            required
+            value={form.rentalType}
+            onChange={(value) => setField("rentalType", value)}
+            options={RENTAL_TYPE_OPTIONS}
+          />
 
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-quantity" required>
-              Available Quantity
-            </Label>
+          <FormField
+            label="Available Quantity"
+            htmlFor="eq-quantity"
+            required
+          >
             <Input
               id="eq-quantity"
               name="quantity"
@@ -349,13 +280,12 @@ export function AddEquipmentForm() {
               icon={<Tag className="size-4" />}
               required
             />
-          </div>
+          </FormField>
         </div>
 
         {/* ── Row 3: Brand + Model + Condition ── */}
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-brand">Brand</Label>
+          <FormField label="Brand" htmlFor="eq-brand">
             <Input
               id="eq-brand"
               name="brand"
@@ -364,10 +294,9 @@ export function AddEquipmentForm() {
               onChange={set("brand")}
               icon={<Wrench className="size-4" />}
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-model">Model</Label>
+          <FormField label="Model" htmlFor="eq-model">
             <Input
               id="eq-model"
               name="model"
@@ -375,31 +304,24 @@ export function AddEquipmentForm() {
               value={form.model}
               onChange={set("model")}
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-condition">Condition</Label>
-            <select
-              id="eq-condition"
-              name="condition"
-              value={form.condition}
-              onChange={set("condition")}
-              className={selectClass}
-            >
-              {CONDITIONS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id="eq-condition"
+            name="condition"
+            label="Condition"
+            value={form.condition}
+            onChange={(value) => setField("condition", value)}
+            options={EQUIPMENT_CONDITIONS}
+          />
         </div>
 
         {/* ── Location ── */}
-        <div className="space-y-1.5">
-          <Label htmlFor="eq-location" required>
-            Location (City, Area)
-          </Label>
+        <FormField
+          label="Location (City, Area)"
+          htmlFor="eq-location"
+          required
+        >
           <Input
             id="eq-location"
             name="location"
@@ -409,32 +331,36 @@ export function AddEquipmentForm() {
             icon={<MapPin className="size-4" />}
             required
           />
-        </div>
+        </FormField>
 
         {/* ── Images ── */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <ImageIcon className="size-4 text-muted-foreground" />
-            <Label htmlFor="eq-images" className="mb-0">
+        <FormField
+          htmlFor="eq-images"
+          label={
+            <span className="inline-flex items-center gap-2">
+              <ImageIcon className="size-4 text-muted-foreground" />
               Equipment Images
-            </Label>
-          </div>
+            </span>
+          }
+          hint="Add image URLs — one per line (optional)."
+        >
           <Textarea
             id="eq-images"
             name="imageUrls"
             rows={2}
-            placeholder={"https://example.com/image1.jpg\nhttps://example.com/image2.jpg"}
+            placeholder={
+              "https://example.com/image1.jpg\nhttps://example.com/image2.jpg"
+            }
             value={form.imageUrls}
             onChange={set("imageUrls")}
           />
-          <p className="text-xs text-muted-foreground">
-            Add image URLs — one per line (optional).
-          </p>
-        </div>
+        </FormField>
 
         {/* ── Rental Terms ── */}
-        <div className="space-y-1.5">
-          <Label htmlFor="eq-terms">Rental Terms & Conditions</Label>
+        <FormField
+          label="Rental Terms & Conditions"
+          htmlFor="eq-terms"
+        >
           <Textarea
             id="eq-terms"
             name="terms"
@@ -443,7 +369,7 @@ export function AddEquipmentForm() {
             value={form.terms}
             onChange={set("terms")}
           />
-        </div>
+        </FormField>
 
         {/* ── Actions ── */}
         <div className="flex items-center gap-3 pt-1">

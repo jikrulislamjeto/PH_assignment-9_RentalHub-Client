@@ -1,4 +1,7 @@
-export type DashboardRole = "Customer" | "Owner" | "Admin"
+import type { DashboardRole } from "@/types"
+
+// Kept for backwards compatibility with existing imports.
+export type { DashboardRole } from "@/types"
 
 export const dashboardHomeByRole: Record<DashboardRole, string> = {
   Customer: "/dashboard/customer",

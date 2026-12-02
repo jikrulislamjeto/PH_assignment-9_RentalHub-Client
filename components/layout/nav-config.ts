@@ -1,7 +1,7 @@
-export type NavItem = {
-  label: string
-  href: string
-}
+import type { NavItem } from "@/types"
+
+// Kept for backwards compatibility with existing imports.
+export type { NavItem } from "@/types"
 
 export const navItems: NavItem[] = [
   { label: "Home", href: "/" },

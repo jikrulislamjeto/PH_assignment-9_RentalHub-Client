@@ -13,8 +13,6 @@ import {
   Mail,
   User,
   XCircle,
-  AlertCircle,
-  X,
   ShoppingBag,
   Wrench,
   ShieldCheck,
@@ -23,25 +21,14 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { NotificationBanner } from "@/components/ui/notification-banner"
 import { GoogleButton } from "./google-button"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import type { SignUpData, SignUpFormProps, UserRole } from "@/types"
 
-export type UserRole = "Customer" | "Owner" | "Admin"
-
-export interface SignUpData {
-  name: string
-  email: string
-  photoUrl: string
-  role: UserRole
-  password: string
-  agreeTerms: boolean
-  submittedAt: string
-}
-
-interface SignUpFormProps {
-  onDataCollected?: (data: SignUpData) => void
-}
+// Kept for backwards compatibility with existing imports.
+export type { SignUpData, SignUpFormProps, UserRole } from "@/types"
 
 export function SignUpForm({ onDataCollected }: SignUpFormProps) {
   const router = useRouter()
@@ -217,37 +204,12 @@ export function SignUpForm({ onDataCollected }: SignUpFormProps) {
   return (
     <div className="space-y-5">
       {/* Feedback Notification Banner */}
-      {notification && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`relative flex items-start gap-3 rounded-xl border p-3.5 text-xs transition-all ${
-            notification.type === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-              : "border-rose-500/30 bg-rose-500/10 text-rose-300"
-          }`}
-        >
-          {notification.type === "success" ? (
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-400 mt-0.5" />
-          ) : (
-            <AlertCircle className="size-4 shrink-0 text-rose-400 mt-0.5" />
-          )}
-          <div className="flex-1">
-            <p className="font-semibold">{notification.message}</p>
-            {notification.details && (
-              <p className="mt-0.5 text-white/70">{notification.details}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-white/40 hover:text-white transition-colors"
-            aria-label="Dismiss notification"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      )}
+      <NotificationBanner
+        notification={notification}
+        onDismiss={() => setNotification(null)}
+        variant="dark"
+        className="text-xs"
+      />
 
       {/* Main Registration Form */}
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>

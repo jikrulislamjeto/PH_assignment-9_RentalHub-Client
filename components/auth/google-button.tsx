@@ -3,6 +3,10 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import type { GoogleButtonProps } from "@/types"
+
+// Kept for backwards compatibility with existing imports.
+export type { GoogleButtonProps } from "@/types"
 
 export function GoogleIcon({ className = "size-4" }: { className?: string }) {
   return (
@@ -25,12 +29,6 @@ export function GoogleIcon({ className = "size-4" }: { className?: string }) {
       />
     </svg>
   )
-}
-
-interface GoogleButtonProps {
-  label: string
-  onClick?: () => void
-  disabled?: boolean
 }
 
 export function GoogleButton({ label, onClick, disabled }: GoogleButtonProps) {

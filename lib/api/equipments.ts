@@ -1,3 +1,13 @@
-import { getEquipments, createEquipment, type EquipmentPayload } from "@/lib/actions/equipments"
+import {
+  createEquipment,
+  deleteEquipment,
+  getEquipments,
+  type EquipmentPayload,
+} from "@/lib/actions/equipments"
 
-export { getEquipments, createEquipment, type EquipmentPayload }
+export { createEquipment, deleteEquipment, getEquipments, type EquipmentPayload }
+export type {
+  EquipmentFilters,
+  EquipmentItem,
+  EquipmentSort,
+} from "@/types"

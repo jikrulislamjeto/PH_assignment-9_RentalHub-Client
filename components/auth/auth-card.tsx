@@ -6,13 +6,10 @@ import { motion } from "framer-motion"
 import { Brand } from "@/components/layout/brand"
 import { ShieldCheck, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
+import type { AuthCardProps } from "@/types"
 
-interface AuthCardProps {
-  mode: "signin" | "signup"
-  title: string
-  subtitle: string
-  children: React.ReactNode
-}
+// Kept for backwards compatibility with existing imports.
+export type { AuthCardProps } from "@/types"
 
 export function AuthCard({ mode, title, subtitle, children }: AuthCardProps) {
   return (

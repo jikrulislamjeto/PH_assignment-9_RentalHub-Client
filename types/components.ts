@@ -1,0 +1,192 @@
+/**
+ * Shared component prop types.
+ *
+ * Only the prop shapes of the app's own reusable components live here. The
+ * low-level `components/ui/*` primitives keep their types next to the
+ * primitive they wrap, since they derive from `React.ComponentProps`.
+ */
+
+import type * as React from "react"
+import type { LucideIcon } from "lucide-react"
+
+import type {
+  EquipmentFilters,
+  EquipmentItem,
+  NotificationMessage,
+  SignInData,
+  SignUpData,
+} from "./models"
+
+// ─── UI surfaces ──────────────────────────────────────────────────────────────
+
+export type NotificationVariant = "default" | "dark"
+
+export interface NotificationBannerProps {
+  notification: NotificationMessage | null
+  onDismiss?: () => void
+  /** `dark` matches the darker auth cards; `default` matches the app surfaces. */
+  variant?: NotificationVariant
+  className?: string
+}
+
+export type StatTone = "default" | "success" | "warning" | "info"
+
+export interface StatCardProps {
+  label: string
+  value: number | string
+  hint?: string
+  icon: LucideIcon
+  tone?: StatTone
+  className?: string
+}
+
+export interface ModalProps {
+  open: boolean
+  onClose: () => void
+  children: React.ReactNode
+  className?: string
+  /** id of the element that labels the dialog (for screen readers). */
+  labelledBy?: string
+}
+
+export interface EmptyStateProps {
+  icon: LucideIcon
+  title: string
+  description?: string
+  children?: React.ReactNode
+  className?: string
+}
+
+// ─── Forms ────────────────────────────────────────────────────────────────────
+
+export interface FormFieldProps {
+  label: React.ReactNode
+  htmlFor: string
+  required?: boolean
+  hint?: string
+  className?: string
+  children: React.ReactNode
+}
+
+export interface SelectOption {
+  label: string
+  value: string
+}
+
+export interface SelectFieldProps {
+  id: string
+  name?: string
+  label: React.ReactNode
+  required?: boolean
+  value: string
+  onChange: (value: string) => void
+  options: readonly SelectOption[]
+  /** Optional leading icon, rendered inside the field. */
+  icon?: React.ReactNode
+  disabled?: boolean
+  className?: string
+}
+
+export interface FilterSelectProps
+  extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "children"> {
+  label: string
+  options: readonly SelectOption[]
+  /** Submit the surrounding GET form as soon as the value changes. */
+  autoSubmit?: boolean
+}
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+export interface AuthCardProps {
+  mode: "signin" | "signup"
+  title: string
+  subtitle: string
+  children: React.ReactNode
+}
+
+export interface GoogleButtonProps {
+  label: string
+  onClick?: () => void
+  disabled?: boolean
+}
+
+export interface SignInFormProps {
+  onDataCollected?: (data: SignInData) => void
+}
+
+export interface SignUpFormProps {
+  onDataCollected?: (data: SignUpData) => void
+}
+
+// ─── Equipment ────────────────────────────────────────────────────────────────
+
+export interface MyEquipmentsListProps {
+  initialEquipments?: EquipmentItem[]
+}
+
+export interface EquipmentFilterBarProps {
+  searchQuery: string
+  onSearchChange: (value: string) => void
+  category: string
+  onCategoryChange: (value: string) => void
+  status: string
+  onStatusChange: (value: string) => void
+  categories?: readonly string[]
+  statuses?: readonly string[]
+}
+
+export interface EquipmentStatsProps {
+  items: EquipmentItem[]
+}
+
+export interface EquipmentStatusBadgeProps {
+  status?: string
+  /** Override the visible label (e.g. "Under Review" in the details dialog). */
+  label?: string
+  showIcon?: boolean
+  className?: string
+}
+
+export interface EquipmentTableProps {
+  items: EquipmentItem[]
+  onView: (item: EquipmentItem) => void
+  onDelete: (item: EquipmentItem) => void
+  /** Builds the edit URL; defaults to the add page in edit mode. */
+  editHref?: (item: EquipmentItem) => string
+}
+
+export interface EquipmentDetailsDialogProps {
+  equipment: EquipmentItem | null
+  onClose: () => void
+}
+
+export interface DeleteEquipmentDialogProps {
+  open: boolean
+  equipmentName?: string
+  onCancel: () => void
+  onConfirm: () => void
+  isDeleting?: boolean
+}
+
+export interface EquipmentAvailabilityBadgeProps {
+  available: boolean
+  className?: string
+}
+
+export interface EquipmentCardProps {
+  item: EquipmentItem
+  /** When provided, "View Details" calls this instead of navigating. */
+  onView?: (item: EquipmentItem) => void
+  /** Optional details link used when no `onView` handler is given. */
+  href?: string
+}
+
+export interface EquipmentBrowseGridProps {
+  items: EquipmentItem[]
+  basePath?: string
+}
+
+export interface EquipmentBrowseFiltersProps {
+  filters: EquipmentFilters
+  basePath?: string
+}
