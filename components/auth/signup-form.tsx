@@ -24,14 +24,20 @@ import { Label } from "@/components/ui/label"
 import { NotificationBanner } from "@/components/ui/notification-banner"
 import { GoogleButton } from "./google-button"
 import { authClient } from "@/lib/auth-client"
+import {
+  getSafeRedirect,
+  SIGN_IN_PATH,
+  withRedirect,
+} from "@/lib/constants/routes"
 import { cn } from "@/lib/utils"
 import type { SignUpData, SignUpFormProps, UserRole } from "@/types"
 
 // Kept for backwards compatibility with existing imports.
 export type { SignUpData, SignUpFormProps, UserRole } from "@/types"
 
-export function SignUpForm({ onDataCollected }: SignUpFormProps) {
+export function SignUpForm({ onDataCollected, redirectTo }: SignUpFormProps) {
   const router = useRouter()
+  const redirectTarget = getSafeRedirect(redirectTo, "/")
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [photoUrl, setPhotoUrl] = React.useState("")
@@ -161,7 +167,7 @@ export function SignUpForm({ onDataCollected }: SignUpFormProps) {
         email: collectedData.email,
         password: collectedData.password,
         image: collectedData.photoUrl || undefined,
-        callbackURL: "/",
+        callbackURL: redirectTarget,
         role: collectedData.role,
       })
 
@@ -185,7 +191,7 @@ export function SignUpForm({ onDataCollected }: SignUpFormProps) {
       })
 
       setTimeout(() => {
-        router.push("/signin")
+        router.push(withRedirect(SIGN_IN_PATH, redirectTarget))
       }, 1500)
     } catch (err: unknown) {
       console.error("Sign up execution error:", err)
@@ -558,13 +564,16 @@ export function SignUpForm({ onDataCollected }: SignUpFormProps) {
       </div>
 
       {/* Google Social Signup */}
-      <GoogleButton label="Sign up with Google" />
+      <GoogleButton
+        label="Sign up with Google"
+        callbackURL={redirectTarget}
+      />
 
       {/* Toggle Link to Sign In */}
       <div className="pt-2 text-center text-xs text-white/55">
         Already have an account?{" "}
         <Link
-          href="/signin"
+          href={withRedirect(SIGN_IN_PATH, redirectTarget)}
           className="font-semibold text-white underline-offset-4 hover:underline"
         >
           Sign in

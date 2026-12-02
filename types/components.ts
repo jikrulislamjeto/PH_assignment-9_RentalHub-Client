@@ -101,6 +101,8 @@ export interface AuthCardProps {
   mode: "signin" | "signup"
   title: string
   subtitle: string
+  /** Same-origin path to return to after authentication. */
+  redirectTo?: string
   children: React.ReactNode
 }
 
@@ -108,14 +110,20 @@ export interface GoogleButtonProps {
   label: string
   onClick?: () => void
   disabled?: boolean
+  /** Where Better Auth sends the user after a successful OAuth sign-in. */
+  callbackURL?: string
 }
 
 export interface SignInFormProps {
   onDataCollected?: (data: SignInData) => void
+  /** Same-origin path to return to after a successful sign-in. */
+  redirectTo?: string
 }
 
 export interface SignUpFormProps {
   onDataCollected?: (data: SignUpData) => void
+  /** Same-origin path to keep through sign-up and the following sign-in. */
+  redirectTo?: string
 }
 
 // ─── Equipment ────────────────────────────────────────────────────────────────
@@ -189,4 +197,25 @@ export interface EquipmentBrowseGridProps {
 export interface EquipmentBrowseFiltersProps {
   filters: EquipmentFilters
   basePath?: string
+}
+
+export interface EquipmentBookingCardProps {
+  equipment: EquipmentItem
+  /** Role from the authenticated session ("Customer" can book). */
+  userRole?: string
+}
+
+// ─── Toasts ───────────────────────────────────────────────────────────────────
+
+export interface ToastItem extends NotificationMessage {
+  id: number
+}
+
+export interface ToastContextValue {
+  /** Show a transient notification in the bottom-right corner. */
+  toast: (notification: NotificationMessage) => void
+}
+
+export interface ToastProviderProps {
+  children: React.ReactNode
 }

@@ -32,6 +32,8 @@ export interface EquipmentOwner {
   name: string
   email: string
   image: string
+  /** Optional company / business name shown on bookings. */
+  companyName?: string
 }
 
 /**
@@ -56,6 +58,8 @@ export interface EquipmentItem {
   terms?: string
   status?: EquipmentStatus | string
   owner?: EquipmentOwner
+  /** Optional company / business name supplied by the owner. */
+  companyName?: string
   createdAt?: string
 }
 
@@ -152,4 +156,45 @@ export interface NotificationMessage {
   type: NotificationType
   message: string
   details?: string
+}
+
+// ─── Bookings ─────────────────────────────────────────────────────────────────
+
+export type BookingStatus = "Pending" | "Confirmed" | "Completed" | "Cancelled"
+
+export type PaymentStatus = "Unpaid" | "Paid" | "Refunded"
+
+/** A booking document stored in the `bookings` collection. */
+export interface BookingItem {
+  id?: string
+  equipmentId: string
+  userId: string
+  userEmail: string
+  equipmentName: string
+  companyName: string
+  ownerId?: string
+  rentalType?: string
+  pricePerUnit?: number
+  quantity: number
+  rentalUnits?: number
+  startDate: string
+  endDate: string
+  contactNumber?: string
+  deliveryAddress?: string
+  notes?: string
+  totalAmount?: number
+  status?: BookingStatus | string
+  paymentStatus?: PaymentStatus | string
+  createdAt?: string
+}
+
+/** The payload accepted by `POST /api/bookings`. */
+export interface CreateBookingPayload {
+  equipmentId: string
+  startDate: string
+  endDate: string
+  quantity: number
+  contactNumber: string
+  deliveryAddress: string
+  notes?: string
 }

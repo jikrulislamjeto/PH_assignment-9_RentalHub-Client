@@ -11,13 +11,15 @@ import { Label } from "@/components/ui/label"
 import { NotificationBanner } from "@/components/ui/notification-banner"
 import { GoogleButton } from "./google-button"
 import { authClient } from "@/lib/auth-client"
+import { getSafeRedirect, withRedirect } from "@/lib/constants/routes"
 import type { SignInData, SignInFormProps } from "@/types"
 
 // Kept for backwards compatibility with existing imports.
 export type { SignInData, SignInFormProps } from "@/types"
 
-export function SignInForm({ onDataCollected }: SignInFormProps) {
+export function SignInForm({ onDataCollected, redirectTo }: SignInFormProps) {
   const router = useRouter()
+  const redirectTarget = getSafeRedirect(redirectTo, "/")
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [rememberMe, setRememberMe] = React.useState(false)
@@ -73,7 +75,7 @@ export function SignInForm({ onDataCollected }: SignInFormProps) {
         email: collectedData.email,
         password: collectedData.password,
         rememberMe: collectedData.rememberMe,
-        callbackURL: "/",
+        callbackURL: redirectTarget,
       })
 
       if (error) {
@@ -96,7 +98,7 @@ export function SignInForm({ onDataCollected }: SignInFormProps) {
       })
 
       setTimeout(() => {
-        router.push("/")
+        router.push(redirectTarget)
         router.refresh()
       }, 1000)
     } catch (err: unknown) {
@@ -238,13 +240,16 @@ export function SignInForm({ onDataCollected }: SignInFormProps) {
       </div>
 
       {/* Google Social Login */}
-      <GoogleButton label="Continue with Google" />
+      <GoogleButton
+        label="Continue with Google"
+        callbackURL={redirectTarget}
+      />
 
       {/* Toggle Link to Sign Up */}
       <div className="pt-2 text-center text-xs text-white/55">
         Don&apos;t have an account yet?{" "}
         <Link
-          href="/signup"
+          href={withRedirect("/signup", redirectTarget)}
           className="font-semibold text-white underline-offset-4 hover:underline"
         >
           Create an account

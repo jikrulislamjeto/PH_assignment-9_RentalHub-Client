@@ -61,6 +61,7 @@ export function normalizeEquipment(item: unknown): EquipmentItem {
       raw.owner && typeof raw.owner === "object"
         ? (raw.owner as EquipmentItem["owner"])
         : undefined,
+    companyName: toText(raw.companyName) || undefined,
     createdAt: raw.createdAt != null ? String(raw.createdAt) : undefined,
   }
 }

@@ -5,13 +5,20 @@ import Link from "next/link"
 import { motion } from "framer-motion"
 import { Brand } from "@/components/layout/brand"
 import { ShieldCheck, Sparkles } from "lucide-react"
+import { withRedirect } from "@/lib/constants/routes"
 import { cn } from "@/lib/utils"
 import type { AuthCardProps } from "@/types"
 
 // Kept for backwards compatibility with existing imports.
 export type { AuthCardProps } from "@/types"
 
-export function AuthCard({ mode, title, subtitle, children }: AuthCardProps) {
+export function AuthCard({
+  mode,
+  title,
+  subtitle,
+  redirectTo,
+  children,
+}: AuthCardProps) {
   return (
     <div className="relative isolate min-h-[calc(100svh-4rem)] flex items-center justify-center overflow-hidden bg-black px-4 py-10 sm:px-6 lg:px-8">
       {/* Background ambient mesh & glow matching Hero section */}
@@ -71,7 +78,7 @@ export function AuthCard({ mode, title, subtitle, children }: AuthCardProps) {
           {/* Segmented Toggle Bar Between Sign In and Sign Up */}
           <div className="mb-6 grid grid-cols-2 rounded-xl border border-white/10 bg-white/4 p-1 text-xs font-semibold">
             <Link
-              href="/signin"
+              href={withRedirect("/signin", redirectTo)}
               className={cn(
                 "relative flex items-center justify-center rounded-lg py-2 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                 mode === "signin"
@@ -92,7 +99,7 @@ export function AuthCard({ mode, title, subtitle, children }: AuthCardProps) {
             </Link>
 
             <Link
-              href="/signup"
+              href={withRedirect("/signup", redirectTo)}
               className={cn(
                 "relative flex items-center justify-center rounded-lg py-2 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                 mode === "signup"

@@ -31,7 +31,12 @@ export function GoogleIcon({ className = "size-4" }: { className?: string }) {
   )
 }
 
-export function GoogleButton({ label, onClick, disabled }: GoogleButtonProps) {
+export function GoogleButton({
+  label,
+  onClick,
+  disabled,
+  callbackURL = "/",
+}: GoogleButtonProps) {
   const [loading, setLoading] = React.useState(false)
 
   const handleClick = async () => {
@@ -45,7 +50,7 @@ export function GoogleButton({ label, onClick, disabled }: GoogleButtonProps) {
       console.log(`[Google Auth] Initiating social sign in...`)
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL,
       })
     } catch (err: unknown) {
       console.error("Google authentication error:", err)

@@ -1,0 +1,177 @@
+import { NextResponse } from "next/server"
+
+import { auth } from "@/lib/auth"
+import {
+  calculateBookingTotal,
+  countRentalUnits,
+  getEquipmentCompanyName,
+} from "@/lib/booking"
+import { normalizeEquipment } from "@/lib/equipment"
+import { getDatabase } from "@/lib/mongodb"
+import { findEquipmentById } from "@/lib/server/equipment-details"
+import type { BookingItem, CreateBookingPayload } from "@/types"
+
+const BOOKINGS_COLLECTION = "bookings"
+
+function parseDate(value: unknown): Date | null {
+  if (typeof value !== "string" || !value.trim()) return null
+
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function readText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : ""
+}
+
+/**
+ * Creates a rental booking for the signed-in customer.
+ *
+ * The request body only carries the booking form fields; identity, equipment
+ * and pricing are resolved on the server so they cannot be spoofed.
+ */
+export async function POST(request: Request) {
+  try {
+    const session = await auth.api.getSession({ headers: request.headers })
+
+    if (!session) {
+      return NextResponse.json(
+        { message: "Please sign in to book equipment." },
+        { status: 401 }
+      )
+    }
+
+    if (String(session.user.role).toLowerCase() !== "customer") {
+      return NextResponse.json(
+        { message: "Only customers can book equipment." },
+        { status: 403 }
+      )
+    }
+
+    const body = (await request.json()) as Partial<CreateBookingPayload>
+
+    const equipmentId = readText(body.equipmentId)
+    const startDate = parseDate(body.startDate)
+    const endDate = parseDate(body.endDate)
+    const contactNumber = readText(body.contactNumber)
+    const deliveryAddress = readText(body.deliveryAddress)
+    const notes = readText(body.notes)
+    const quantity = Number(body.quantity)
+
+    if (!equipmentId) {
+      return NextResponse.json(
+        { message: "Missing equipment id." },
+        { status: 400 }
+      )
+    }
+
+    if (!startDate || !endDate) {
+      return NextResponse.json(
+        { message: "Please choose a valid rental start and end date." },
+        { status: 400 }
+      )
+    }
+
+    if (endDate < startDate) {
+      return NextResponse.json(
+        { message: "The rental end date must be on or after the start date." },
+        { status: 400 }
+      )
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      return NextResponse.json(
+        { message: "Please request at least one unit." },
+        { status: 400 }
+      )
+    }
+
+    if (!contactNumber || !deliveryAddress) {
+      return NextResponse.json(
+        { message: "Contact number and delivery address are required." },
+        { status: 400 }
+      )
+    }
+
+    const db = await getDatabase()
+    const document = await findEquipmentById(db, equipmentId)
+
+    if (!document) {
+      return NextResponse.json(
+        { message: "Equipment not found." },
+        { status: 404 }
+      )
+    }
+
+    const equipment = normalizeEquipment(document)
+
+    if (String(equipment.status).toLowerCase() !== "approved") {
+      return NextResponse.json(
+        { message: "This equipment is not available for booking." },
+        { status: 404 }
+      )
+    }
+
+    if (quantity > equipment.quantity) {
+      return NextResponse.json(
+        {
+          message: `Only ${equipment.quantity} unit(s) of this equipment are available.`,
+        },
+        { status: 400 }
+      )
+    }
+
+    const rentalUnits = countRentalUnits(
+      startDate.toISOString(),
+      endDate.toISOString(),
+      equipment.rentalType
+    )
+    const totalAmount = calculateBookingTotal(
+      equipment,
+      quantity,
+      rentalUnits
+    )
+
+    const booking: BookingItem = {
+      equipmentId: equipment.id || equipmentId,
+      userId: session.user.id,
+      userEmail: session.user.email,
+      equipmentName: equipment.name,
+      companyName: getEquipmentCompanyName(equipment),
+      ownerId: equipment.owner?.id,
+      rentalType: equipment.rentalType,
+      pricePerUnit: equipment.price,
+      quantity,
+      rentalUnits,
+      startDate: startDate.toISOString(),
+      endDate: endDate.toISOString(),
+      contactNumber,
+      deliveryAddress,
+      notes: notes || undefined,
+      totalAmount,
+      status: "Pending",
+      paymentStatus: "Unpaid",
+      createdAt: new Date().toISOString(),
+    }
+
+    const result = await db.collection(BOOKINGS_COLLECTION).insertOne(booking)
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Booking confirmed.",
+        bookingId: String(result.insertedId),
+        data: booking,
+      },
+      { status: 201 }
+    )
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error"
+    console.error("POST /api/bookings error:", message)
+
+    return NextResponse.json(
+      { message: "Failed to create booking", error: message },
+      { status: 500 }
+    )
+  }
+}
