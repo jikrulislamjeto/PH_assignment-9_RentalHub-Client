@@ -160,33 +160,77 @@ export interface NotificationMessage {
 
 // ─── Bookings ─────────────────────────────────────────────────────────────────
 
-export type BookingStatus = "Pending" | "Confirmed" | "Completed" | "Cancelled"
+export type BookingStatus =
+  | "Pending"
+  | "Confirmed"
+  | "Active"
+  | "Completed"
+  | "Cancelled"
+  | "Rejected"
 
-export type PaymentStatus = "Unpaid" | "Paid" | "Refunded"
+export type PaymentStatus =
+  | "Unpaid"
+  | "Pending"
+  | "Paid"
+  | "Refunded"
+  | "Failed"
 
-/** A booking document stored in the `bookings` collection. */
-export interface BookingItem {
+/**
+ * A rental booking stored in the `bookings` collection.
+ *
+ * Equipment, customer and owner details are snapshotted at booking time so the
+ * customer's booking history keeps working even if a listing is edited or
+ * removed later.
+ */
+export interface EquipmentBooking {
   id?: string
+  _id?: string
+
+  // Equipment snapshot
   equipmentId: string
-  userId: string
-  userEmail: string
   equipmentName: string
-  companyName: string
+  equipmentImage?: string
+  equipmentCategory?: string
+  equipmentBrand?: string
+  equipmentModel?: string
+
+  // Customer snapshot
+  userId: string
+  userName?: string
+  userEmail: string
+  contactNumber?: string
+  deliveryAddress?: string
+
+  // Owner snapshot
   ownerId?: string
+  ownerName?: string
+  ownerEmail?: string
+  companyName: string
+
+  // Rental details
   rentalType?: string
   pricePerUnit?: number
   quantity: number
   rentalUnits?: number
   startDate: string
   endDate: string
-  contactNumber?: string
-  deliveryAddress?: string
-  notes?: string
   totalAmount?: number
+  notes?: string
+
+  // Booking / payment state
+  /** Booking lifecycle status (Pending, Confirmed, Active, ...). */
   status?: BookingStatus | string
   paymentStatus?: PaymentStatus | string
+  paymentMethod?: string
+  transactionId?: string
+
+  /** When the booking was placed (the "Booking Date" column). */
   createdAt?: string
+  updatedAt?: string
 }
+
+/** Backwards-compatible alias for the booking model. */
+export type BookingItem = EquipmentBooking
 
 /** The payload accepted by `POST /api/bookings`. */
 export interface CreateBookingPayload {

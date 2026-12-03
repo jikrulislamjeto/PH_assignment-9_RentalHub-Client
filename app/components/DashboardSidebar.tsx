@@ -52,7 +52,7 @@ export const menuItemsByRole: Record<DashboardRole, DashboardMenuItem[]> = {
     {
       id: "customer-bookings",
       name: "My Bookings",
-      url: "/dashboard/bookings",
+      url: "/dashboard/customer/bookings",
       icon: CalendarClock,
     },
     {

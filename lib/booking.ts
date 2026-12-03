@@ -1,6 +1,13 @@
-import type { EquipmentItem } from "@/types"
+import { BROWSE_EQUIPMENTS_PATH, EQUIPMENT_DETAILS_PATH } from "@/lib/constants/routes"
+import type { EquipmentBooking, EquipmentItem } from "@/types"
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
+
+const BOOKING_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+})
 
 /** Human-readable rental unit for a rental type ("day" / "week" / "month"). */
 export function getRentalUnitLabel(rentalType?: string): string {
@@ -66,4 +73,26 @@ export function getEquipmentCompanyName(
     equipment.owner?.name?.trim() ||
     "RentalHub"
   )
+}
+
+/** Formats an ISO date for booking tables ("02 Dec 2026"). */
+export function formatBookingDate(value?: string): string {
+  if (!value) return "—"
+
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : BOOKING_DATE_FORMATTER.format(date)
+}
+
+/** Formats a booking amount using the platform currency symbol. */
+export function formatCurrency(value?: number): string {
+  return `৳${Number(value || 0).toLocaleString()}`
+}
+
+/** Public details route for the booked equipment. */
+export function getBookingEquipmentHref(
+  booking: Pick<EquipmentBooking, "equipmentId">
+): string {
+  return booking.equipmentId
+    ? EQUIPMENT_DETAILS_PATH(booking.equipmentId)
+    : BROWSE_EQUIPMENTS_PATH
 }

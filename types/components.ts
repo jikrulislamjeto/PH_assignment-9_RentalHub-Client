@@ -10,6 +10,7 @@ import type * as React from "react"
 import type { LucideIcon } from "lucide-react"
 
 import type {
+  EquipmentBooking,
   EquipmentFilters,
   EquipmentItem,
   NotificationMessage,
@@ -203,6 +204,23 @@ export interface EquipmentBookingCardProps {
   equipment: EquipmentItem
   /** Role from the authenticated session ("Customer" can book). */
   userRole?: string
+}
+
+// ─── Bookings dashboard ───────────────────────────────────────────────────────
+
+export interface BookingStatusBadgeProps {
+  status?: string
+  /** Which status family to render. Defaults to the booking lifecycle. */
+  kind?: "booking" | "payment"
+  className?: string
+}
+
+export interface BookingTableProps {
+  bookings: EquipmentBooking[]
+}
+
+export interface MyBookingsListProps {
+  initialBookings?: EquipmentBooking[]
 }
 
 // ─── Toasts ───────────────────────────────────────────────────────────────────

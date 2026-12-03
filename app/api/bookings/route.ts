@@ -6,10 +6,10 @@ import {
   countRentalUnits,
   getEquipmentCompanyName,
 } from "@/lib/booking"
-import { normalizeEquipment } from "@/lib/equipment"
+import { normalizeEquipment, getFirstImageUrl } from "@/lib/equipment"
 import { getDatabase } from "@/lib/mongodb"
 import { findEquipmentById } from "@/lib/server/equipment-details"
-import type { BookingItem, CreateBookingPayload } from "@/types"
+import type { CreateBookingPayload, EquipmentBooking } from "@/types"
 
 const BOOKINGS_COLLECTION = "bookings"
 
@@ -132,26 +132,40 @@ export async function POST(request: Request) {
       rentalUnits
     )
 
-    const booking: BookingItem = {
+    const createdAt = new Date().toISOString()
+
+    const booking: Omit<EquipmentBooking, "id" | "_id"> = {
       equipmentId: equipment.id || equipmentId,
-      userId: session.user.id,
-      userEmail: session.user.email,
       equipmentName: equipment.name,
-      companyName: getEquipmentCompanyName(equipment),
+      equipmentImage: getFirstImageUrl(equipment.imageUrls) || undefined,
+      equipmentCategory: equipment.category,
+      equipmentBrand: equipment.brand || undefined,
+      equipmentModel: equipment.model || undefined,
+
+      userId: session.user.id,
+      userName: session.user.name,
+      userEmail: session.user.email,
+      contactNumber,
+      deliveryAddress,
+
       ownerId: equipment.owner?.id,
+      ownerName: equipment.owner?.name,
+      ownerEmail: equipment.owner?.email,
+      companyName: getEquipmentCompanyName(equipment),
+
       rentalType: equipment.rentalType,
       pricePerUnit: equipment.price,
       quantity,
       rentalUnits,
       startDate: startDate.toISOString(),
       endDate: endDate.toISOString(),
-      contactNumber,
-      deliveryAddress,
-      notes: notes || undefined,
       totalAmount,
+      notes: notes || undefined,
+
       status: "Pending",
       paymentStatus: "Unpaid",
-      createdAt: new Date().toISOString(),
+      createdAt,
+      updatedAt: createdAt,
     }
 
     const result = await db.collection(BOOKINGS_COLLECTION).insertOne(booking)
