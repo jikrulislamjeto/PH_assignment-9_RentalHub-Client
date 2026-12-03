@@ -1,3 +1,4 @@
+import { requestJson } from "@/lib/api/rentalhub"
 import { equipmentFiltersToQuery } from "@/lib/equipment-query"
 import type { EquipmentFilters, EquipmentPayload } from "@/types"
 
@@ -5,66 +6,8 @@ export type { EquipmentPayload } from "@/types"
 
 const EQUIPMENTS_PATH = "/equipments"
 
-/**
- * Ordered list of API bases to try.
- * 1. `NEXT_PUBLIC_API_BASE_URL` (external Express/API server), if configured.
- * 2. Same-origin Next.js Route Handler (`/api/equipments`).
- */
-const getApiBases = (): string[] => {
-  const bases: string[] = []
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim()
-
-  if (configured) {
-    const normalized = configured
-      .replace(/^https:\/\/localhost/, "http://localhost")
-      .replace(/\/+$/, "")
-
-    if (normalized) bases.push(normalized)
-  }
-
-  // Empty string = same origin. The Next.js API lives under /api.
-  bases.push("")
-
-  return bases
-}
-
-const buildUrl = (base: string, query = "") => {
-  const path = base ? `${base}${EQUIPMENTS_PATH}` : `/api${EQUIPMENTS_PATH}`
-  return query ? `${path}?${query}` : path
-}
-
-async function requestEquipments(
-  init?: RequestInit,
-  query = ""
-): Promise<unknown> {
-  const failures: string[] = []
-
-  for (const base of getApiBases()) {
-    const url = buildUrl(base, query)
-
-    try {
-      const res = await fetch(url, init)
-
-      if (res.ok) {
-        return await res.json()
-      }
-
-      const body = await res.json().catch(() => null)
-      failures.push(
-        `${url} -> ${res.status}${body?.message ? ` (${body.message})` : ""}`
-      )
-    } catch (err) {
-      failures.push(
-        `${url} -> ${err instanceof Error ? err.message : "network error"}`
-      )
-    }
-  }
-
-  throw new Error(`Equipment API request failed. ${failures.join("; ")}`)
-}
-
 export const createEquipment = async (data: EquipmentPayload) => {
-  return requestEquipments({
+  return requestJson(`${EQUIPMENTS_PATH}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -75,13 +18,12 @@ export const createEquipment = async (data: EquipmentPayload) => {
 
 /** Fetches equipment, optionally filtered by the shared query contract. */
 export const getEquipments = async (filters: EquipmentFilters = {}) => {
-  const query = equipmentFiltersToQuery(filters).replace(/^\?/, "")
-  return requestEquipments({ cache: "no-store" }, query)
+  const query = equipmentFiltersToQuery(filters)
+  return requestJson(`${EQUIPMENTS_PATH}${query}`)
 }
 
 export const deleteEquipment = async (id: string) => {
-  return requestEquipments(
-    { method: "DELETE" },
-    `id=${encodeURIComponent(id)}`
-  )
+  return requestJson(`${EQUIPMENTS_PATH}/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
 }

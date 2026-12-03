@@ -21,8 +21,7 @@ import {
   isEquipmentAvailable,
   normalizeEquipment,
 } from "@/lib/equipment"
-import { getDatabase } from "@/lib/mongodb"
-import { findEquipmentById } from "@/lib/server/equipment-details"
+import { fetchEquipmentById } from "@/lib/server/equipment-api"
 import { cn } from "@/lib/utils"
 import type { EquipmentItem } from "@/types"
 
@@ -50,8 +49,7 @@ function DetailStat({ label, value }: { label: string; value: string }) {
 
 async function loadEquipment(id: string): Promise<EquipmentItem | null> {
   try {
-    const db = await getDatabase()
-    const document = await findEquipmentById(db, id)
+    const document = await fetchEquipmentById(id)
     return document ? normalizeEquipment(document) : null
   } catch (error) {
     console.warn("Could not load equipment details:", error)

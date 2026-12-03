@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 
+import { requestJson } from "@/lib/api/rentalhub"
 import { auth } from "@/lib/auth"
 import {
   calculateBookingTotal,
@@ -7,11 +8,8 @@ import {
   getEquipmentCompanyName,
 } from "@/lib/booking"
 import { normalizeEquipment, getFirstImageUrl } from "@/lib/equipment"
-import { getDatabase } from "@/lib/mongodb"
-import { findEquipmentById } from "@/lib/server/equipment-details"
+import { fetchEquipmentById } from "@/lib/server/equipment-api"
 import type { CreateBookingPayload, EquipmentBooking } from "@/types"
-
-const BOOKINGS_COLLECTION = "bookings"
 
 function parseDate(value: unknown): Date | null {
   if (typeof value !== "string" || !value.trim()) return null
@@ -93,8 +91,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const db = await getDatabase()
-    const document = await findEquipmentById(db, equipmentId)
+    const document = await fetchEquipmentById(equipmentId)
 
     if (!document) {
       return NextResponse.json(
@@ -168,14 +165,29 @@ export async function POST(request: Request) {
       updatedAt: createdAt,
     }
 
-    const result = await db.collection(BOOKINGS_COLLECTION).insertOne(booking)
+    const result = await requestJson<{
+      success?: boolean
+      bookingId?: string
+      data?: unknown
+    }>("/bookings", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(booking),
+    })
+
+    if (!result?.bookingId) {
+      return NextResponse.json(
+        { message: "The RentalHub API did not return a booking id." },
+        { status: 502 }
+      )
+    }
 
     return NextResponse.json(
       {
         success: true,
         message: "Booking confirmed.",
-        bookingId: String(result.insertedId),
-        data: booking,
+        bookingId: result.bookingId,
+        data: result.data ?? booking,
       },
       { status: 201 }
     )

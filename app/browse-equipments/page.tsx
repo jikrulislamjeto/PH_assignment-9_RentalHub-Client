@@ -4,8 +4,7 @@ import { EquipmentBrowseFilters } from "@/components/equipment/equipment-browse-
 import { EquipmentBrowseGrid } from "@/components/equipment/equipment-browse-grid"
 import { normalizeEquipment } from "@/lib/equipment"
 import { parseEquipmentFilters } from "@/lib/equipment-query"
-import { getDatabase } from "@/lib/mongodb"
-import { findEquipments } from "@/lib/server/equipment-repository"
+import { fetchEquipments } from "@/lib/server/equipment-api"
 import type { EquipmentFilters, EquipmentItem } from "@/types"
 
 export const dynamic = "force-dynamic"
@@ -36,8 +35,7 @@ async function loadApprovedEquipments(
   filters: EquipmentFilters
 ): Promise<EquipmentItem[]> {
   try {
-    const db = await getDatabase()
-    const documents = await findEquipments(db, filters)
+    const documents = await fetchEquipments(filters)
     return documents.map(normalizeEquipment)
   } catch (error) {
     console.warn("Could not load equipment for the browse page:", error)

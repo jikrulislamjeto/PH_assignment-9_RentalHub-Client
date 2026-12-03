@@ -5,8 +5,9 @@ import { redirect } from "next/navigation"
 import { MyBookingsList } from "@/components/booking/my-bookings-list"
 import { auth } from "@/lib/auth"
 import { getDashboardHref, resolveDashboardRole } from "@/lib/dashboard"
-import { DEMO_CUSTOMER_BOOKINGS } from "@/lib/demo-bookings"
 import { SIGN_IN_PATH, withRedirect } from "@/lib/constants/routes"
+import { getBookings } from "@/lib/server/booking-repository"
+import type { EquipmentBooking } from "@/types"
 
 export const dynamic = "force-dynamic"
 
@@ -29,5 +30,16 @@ export default async function CustomerBookingsPage() {
     redirect(getDashboardHref(session.user.role))
   }
 
-  return <MyBookingsList initialBookings={DEMO_CUSTOMER_BOOKINGS} />
+  let bookings: EquipmentBooking[] = []
+
+  try {
+    bookings = await getBookings({
+      userId: session.user.id,
+      email: session.user.email,
+    })
+  } catch (error) {
+    console.warn("Could not load customer bookings:", error)
+  }
+
+  return <MyBookingsList initialBookings={bookings} />
 }
