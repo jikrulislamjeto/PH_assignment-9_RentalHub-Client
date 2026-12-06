@@ -118,3 +118,17 @@ export async function getBookings(
     serializeBooking(document as Record<string, unknown>)
   )
 }
+
+/**
+ * Number of bookings placed by one customer, read from
+ * `GET /bookings/count?bookerId=...`.
+ */
+export async function getBookingCount(bookerId: string): Promise<number> {
+  const result = await requestJson<{ count?: number }>(
+    `/bookings/count?bookerId=${encodeURIComponent(bookerId)}`
+  )
+
+  const count = Number(result?.count)
+
+  return Number.isFinite(count) && count > 0 ? count : 0
+}

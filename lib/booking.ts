@@ -3,6 +3,13 @@ import type { EquipmentBooking, EquipmentItem } from "@/types"
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
+/**
+ * Bookings a customer can place for free. The next booking attempt sends them
+ * to the payment page instead. Kept in sync with `FREE_BOOKING_LIMIT` in
+ * `rentalhub-server/index.js`.
+ */
+export const FREE_BOOKING_LIMIT = 10
+
 const BOOKING_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "short",

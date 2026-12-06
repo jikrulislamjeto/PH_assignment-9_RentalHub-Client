@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 
-import { requestJson } from "@/lib/api/rentalhub"
+import { requestJson, RentalHubApiError } from "@/lib/api/rentalhub"
 import { auth } from "@/lib/auth"
+import { FREE_BOOKING_LIMIT } from "@/lib/booking"
+import { getBookingCount } from "@/lib/server/booking-repository"
 
 export interface CreateBookingInput {
   equipmentId: string
@@ -21,7 +23,7 @@ export type CreateBookingResult =
   | {
       success: false
       error: string
-      code?: "UNAUTHORIZED" | "FORBIDDEN"
+      code?: "UNAUTHORIZED" | "FORBIDDEN" | "LIMIT_REACHED"
     }
 
 /**
@@ -53,6 +55,17 @@ export async function createBooking(
   }
 
   try {
+    // Customers get a fixed number of free bookings; the next one needs payment.
+    const bookingsUsed = await getBookingCount(session.user.id)
+
+    if (bookingsUsed >= FREE_BOOKING_LIMIT) {
+      return {
+        success: false,
+        code: "LIMIT_REACHED",
+        error: `You have used all ${FREE_BOOKING_LIMIT} free bookings on your account. Complete a payment to keep booking equipment.`,
+      }
+    }
+
     const result = await requestJson<{ bookingId?: string }>("/bookings", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -78,6 +91,11 @@ export async function createBooking(
     return { success: true, bookingId: result.bookingId }
   } catch (error) {
     console.error("[bookings] failed to create booking:", error)
+
+    // The Express API enforces the same limit server-side.
+    if (error instanceof RentalHubApiError && error.status === 402) {
+      return { success: false, code: "LIMIT_REACHED", error: error.message }
+    }
 
     return {
       success: false,

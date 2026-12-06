@@ -16,6 +16,7 @@ import {
 } from "@/lib/booking"
 import {
   BROWSE_EQUIPMENTS_PATH,
+  PAYMENT_PATH,
   SIGN_IN_PATH,
   withRedirect,
 } from "@/lib/constants/routes"
@@ -147,6 +148,17 @@ export function EquipmentBookingCard({
             details: "Your session expired. Sign in again to complete the booking.",
           })
           router.push(withRedirect(SIGN_IN_PATH, pathname))
+          return
+        }
+
+        if (result.code === "LIMIT_REACHED") {
+          setOpen(false)
+          toast({
+            type: "info",
+            message: "Payment required",
+            details: result.error,
+          })
+          router.push(PAYMENT_PATH)
           return
         }
 

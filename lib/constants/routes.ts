@@ -2,6 +2,9 @@
 
 export const BROWSE_EQUIPMENTS_PATH = "/browse-equipments"
 
+/** Payment / subscription page shown after the free booking allowance is used. */
+export const PAYMENT_PATH = "/payment"
+
 export const SIGN_IN_PATH = "/signin"
 
 export const EQUIPMENT_DETAILS_PATH = (id: string) =>
