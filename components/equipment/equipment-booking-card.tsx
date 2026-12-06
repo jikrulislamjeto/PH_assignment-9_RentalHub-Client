@@ -19,6 +19,7 @@ import {
   SIGN_IN_PATH,
   withRedirect,
 } from "@/lib/constants/routes"
+import { createBooking } from "@/lib/actions/bookings"
 import { isEquipmentAvailable } from "@/lib/equipment"
 import type { EquipmentBookingCardProps } from "@/types"
 import { EquipmentAvailabilityBadge } from "./equipment-availability-badge"
@@ -43,8 +44,8 @@ function nextDay(date: Date): Date {
 /**
  * Price summary + booking modal for a single equipment listing.
  *
- * The session role is checked before opening the modal, and the API repeats
- * the check so a non-customer can never create a booking.
+ * The session role is checked before opening the modal, and the `createBooking`
+ * server action verifies the session again before calling the RentalHub API.
  */
 export function EquipmentBookingCard({
   equipment,
@@ -128,39 +129,32 @@ export function EquipmentBookingCard({
     setIsSubmitting(true)
 
     try {
-      const response = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          equipmentId: equipment.id || equipment._id,
-          startDate,
-          endDate,
-          quantity: requestedQuantity,
-          contactNumber,
-          deliveryAddress,
-          notes,
-        }),
+      const result = await createBooking({
+        equipmentId: equipment.id || equipment._id || "",
+        startDate,
+        endDate,
+        quantity: requestedQuantity,
+        contactNumber,
+        deliveryAddress,
+        notes,
       })
 
-      const payload = (await response.json().catch(() => ({}))) as {
-        message?: string
-      }
+      if (!result.success) {
+        if (result.code === "UNAUTHORIZED") {
+          toast({
+            type: "info",
+            message: "Please sign in",
+            details: "Your session expired. Sign in again to complete the booking.",
+          })
+          router.push(withRedirect(SIGN_IN_PATH, pathname))
+          return
+        }
 
-      if (response.status === 401) {
-        toast({
-          type: "info",
-          message: "Please sign in",
-          details: "Your session expired. Sign in again to complete the booking.",
-        })
-        router.push(withRedirect(SIGN_IN_PATH, pathname))
-        return
-      }
-
-      if (!response.ok) {
         toast({
           type: "error",
-          message: "Booking failed",
-          details: payload.message || "Please try again in a moment.",
+          message:
+            result.code === "FORBIDDEN" ? "Customers only" : "Booking failed",
+          details: result.error,
         })
         return
       }

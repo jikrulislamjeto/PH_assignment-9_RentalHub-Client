@@ -232,7 +232,7 @@ export interface EquipmentBooking {
 /** Backwards-compatible alias for the booking model. */
 export type BookingItem = EquipmentBooking
 
-/** The payload accepted by `POST /api/bookings`. */
+/** The payload accepted by the `createBooking` server action. */
 export interface CreateBookingPayload {
   equipmentId: string
   startDate: string
