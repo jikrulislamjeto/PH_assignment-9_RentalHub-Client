@@ -1,10 +1,8 @@
 "use client"
 
-import * as React from "react"
 import { CreditCard } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { useToast } from "@/components/ui/toast"
 
 interface PaymentActionsProps {
   planName: string
@@ -12,26 +10,22 @@ interface PaymentActionsProps {
 }
 
 /**
- * Checkout button placeholder. Stripe is not connected yet, so instead of
- * charging a card it explains what the real checkout will do.
+ * Posts the payment form to `/api/checkout_sessions`, which creates a Stripe
+ * Checkout Session and redirects the customer to Stripe's hosted page.
  */
 export function PaymentActions({ planName, amountLabel }: PaymentActionsProps) {
-  const { toast } = useToast()
-
-  const handlePay = () => {
-    toast({
-      type: "info",
-      message: "Stripe checkout is coming soon",
-      details: `The Pay button will open Stripe's secure checkout for ${planName} (${amountLabel}). No card is charged yet.`,
-    })
-  }
-
   return (
     <>
-      <Button className="mt-5 h-11 w-full" onClick={handlePay}>
-        <CreditCard aria-hidden="true" />
-        Pay {amountLabel}
-      </Button>
+      <form action="/api/checkout_sessions" method="POST">
+        <Button
+          className="mt-5 h-11 w-full"
+          type="submit"
+          aria-label={`Pay ${amountLabel} for ${planName}`}
+        >
+          <CreditCard aria-hidden="true" />
+          Pay {amountLabel}
+        </Button>
+      </form>
 
       <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
         You will be redirected to Stripe to enter your card details.
