@@ -131,6 +131,8 @@ export interface SignUpFormProps {
 
 export interface MyEquipmentsListProps {
   initialEquipments?: EquipmentItem[]
+  /** When set, every fetch is scoped to this owner's listings. */
+  ownerId?: string
 }
 
 export interface EquipmentFilterBarProps {

@@ -43,6 +43,7 @@ export function AddEquipmentForm() {
   const [form, setForm] = React.useState<EquipmentFormData>({
     name: "",
     category: "Construction Equipment",
+    ownerId: session?.user?.id || "",
     description: "",
     price: "100",
     rentalType: "Daily",

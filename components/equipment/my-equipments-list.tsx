@@ -29,6 +29,7 @@ export type { EquipmentItem, MyEquipmentsListProps } from "@/types"
 
 export function MyEquipmentsList({
   initialEquipments = [],
+  ownerId,
 }: MyEquipmentsListProps) {
   const [equipments, setEquipments] = React.useState<EquipmentItem[]>(() =>
     initialEquipments.map(normalizeEquipment)
@@ -67,7 +68,13 @@ export function MyEquipmentsList({
     (filters: EquipmentFilters) => {
       const requestId = ++requestIdRef.current
 
-      return getEquipments(filters)
+      // Never fall back to "all equipment": the owner dashboard only ever asks
+      // the API for listings that belong to the signed-in owner.
+      const scopedFilters: EquipmentFilters = ownerId
+        ? { ...filters, ownerId }
+        : filters
+
+      return getEquipments(scopedFilters)
         .then((data) => {
           if (requestId !== requestIdRef.current) return
           if (!Array.isArray(data)) {
@@ -90,7 +97,7 @@ export function MyEquipmentsList({
           if (requestId === requestIdRef.current) setIsLoading(false)
         })
     },
-    [showNotification]
+    [ownerId, showNotification]
   )
 
   const search = debouncedSearch.trim()

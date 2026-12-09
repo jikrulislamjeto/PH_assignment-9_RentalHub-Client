@@ -67,6 +67,7 @@ export interface EquipmentItem {
 export interface EquipmentFormData {
   name: string
   category: string
+  ownerId: string
   description: string
   price: string
   rentalType: string
