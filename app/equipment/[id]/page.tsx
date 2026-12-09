@@ -99,7 +99,7 @@ export default async function EquipmentDetailsPage({ params }: PageProps) {
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
-            <div className="relative aspect-[16/9] bg-muted">
+            <div className="relative aspect-video bg-muted">
               {imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

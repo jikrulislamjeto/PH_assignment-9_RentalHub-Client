@@ -130,6 +130,23 @@ export interface SignUpData {
   submittedAt: string
 }
 
+/**
+ * A registered user as returned by `GET /users` for the admin dashboard.
+ *
+ * The admin UI only needs these fields, so BSON ids and dates are normalized
+ * by `lib/server/user-repository.ts` before they reach a component.
+ */
+export interface AdminUser {
+  id: string
+  name: string
+  email: string
+  image?: string
+  role: UserRole
+  emailVerified: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
 // ─── Navigation & dashboard ───────────────────────────────────────────────────
 
 export type DashboardRole = UserRole

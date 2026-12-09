@@ -2,6 +2,7 @@ import dns from "node:dns";
 import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { admin } from "better-auth/plugins"
 
 // Fix for Node.js on Windows / certain ISPs where local router DNS fails on MongoDB SRV records (querySrv ECONNREFUSED)
 try {
@@ -37,6 +38,9 @@ export const auth = betterAuth({
         },
       }
     : undefined,
+    plugins: [
+      admin(),
+    ],
   database: mongodbAdapter(db, {
     client,
   }),

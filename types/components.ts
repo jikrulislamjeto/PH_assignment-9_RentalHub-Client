@@ -10,12 +10,15 @@ import type * as React from "react"
 import type { LucideIcon } from "lucide-react"
 
 import type {
+  AdminUser,
+  BookingStatus,
   EquipmentBooking,
   EquipmentFilters,
   EquipmentItem,
   NotificationMessage,
   SignInData,
   SignUpData,
+  UserRole,
 } from "./models"
 
 // ─── UI surfaces ──────────────────────────────────────────────────────────────
@@ -223,6 +226,55 @@ export interface BookingTableProps {
 
 export interface MyBookingsListProps {
   initialBookings?: EquipmentBooking[]
+}
+
+/** One equipment listing plus the booking counts shown in the owner table. */
+export interface OwnerRentalSummary {
+  equipment: EquipmentItem
+  totalBookings: number
+  pendingBookings: number
+}
+
+export interface OwnerRentalsTableProps {
+  rows: OwnerRentalSummary[]
+}
+
+export interface OwnerBookingsTableProps {
+  bookings: EquipmentBooking[]
+  /** Booking currently being saved, so its row can show a busy state. */
+  updatingBookingId?: string | null
+  onStatusChange: (booking: EquipmentBooking, status: BookingStatus) => void
+}
+
+export interface OwnerBookingsManagerProps {
+  equipmentName: string
+  initialBookings?: EquipmentBooking[]
+}
+
+// ─── Admin: users ─────────────────────────────────────────────────────────────
+
+export interface UserRoleBadgeProps {
+  role?: string
+  className?: string
+}
+
+export interface UserRoleToggleProps {
+  /** Used in the control's accessible label ("Change role for ..."). */
+  userName: string
+  value: UserRole
+  disabled?: boolean
+  onChange: (role: UserRole) => void
+}
+
+export interface AdminUsersTableProps {
+  users: AdminUser[]
+  /** User whose role is currently being saved, so the row can be disabled. */
+  updatingUserId?: string | null
+  onRoleChange: (user: AdminUser, role: UserRole) => void
+}
+
+export interface AdminUsersManagerProps {
+  initialUsers?: AdminUser[]
 }
 
 // ─── Toasts ───────────────────────────────────────────────────────────────────

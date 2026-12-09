@@ -6,6 +6,8 @@ export interface BookingQuery {
   userId?: string
   email?: string
   status?: string
+  equipmentId?: string
+  ownerId?: string
 }
 
 function readText(value: unknown): string | undefined {
@@ -93,6 +95,8 @@ function buildQuery(query: BookingQuery | string): string {
   if (query.userId) params.set("userId", query.userId)
   if (query.email) params.set("email", query.email)
   if (query.status) params.set("status", query.status)
+  if (query.equipmentId) params.set("equipmentId", query.equipmentId)
+  if (query.ownerId) params.set("ownerId", query.ownerId)
 
   const search = params.toString()
   return search ? `?${search}` : ""
@@ -131,4 +135,31 @@ export async function getBookingCount(bookerId: string): Promise<number> {
   const count = Number(result?.count)
 
   return Number.isFinite(count) && count > 0 ? count : 0
+}
+
+/**
+ * Updates one booking's lifecycle status through
+ * `PATCH /bookings/:id/status` and returns the updated booking.
+ *
+ * Authorization (the booking must belong to one of the owner's equipment) is
+ * enforced by the calling server action, not by the Express API.
+ */
+export async function setBookingStatus(
+  bookingId: string,
+  status: string
+): Promise<EquipmentBooking> {
+  const result = await requestJson<{ booking?: Record<string, unknown> }>(
+    `/bookings/${encodeURIComponent(bookingId)}/status`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status }),
+    }
+  )
+
+  if (!result?.booking) {
+    throw new Error("The RentalHub API did not return the updated booking.")
+  }
+
+  return serializeBooking(result.booking)
 }

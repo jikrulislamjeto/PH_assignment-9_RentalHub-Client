@@ -10,6 +10,13 @@ export const SIGN_IN_PATH = "/signin"
 export const EQUIPMENT_DETAILS_PATH = (id: string) =>
   `/equipment/${encodeURIComponent(id)}`
 
+/** Owner dashboard page that lists equipment with its customer bookings. */
+export const OWNER_RENTALS_PATH = "/dashboard/owner/rentals"
+
+/** Owner view of every customer booking for one equipment listing. */
+export const OWNER_RENTAL_BOOKINGS_PATH = (equipmentId: string) =>
+  `${OWNER_RENTALS_PATH}/${encodeURIComponent(equipmentId)}`
+
 /**
  * Only allows same-origin, absolute paths as redirect targets. Anything else
  * (external URLs, protocol-relative URLs, ...) falls back to `fallback`.

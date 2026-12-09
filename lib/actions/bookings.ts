@@ -6,7 +6,14 @@ import { headers } from "next/headers"
 import { requestJson, RentalHubApiError } from "@/lib/api/rentalhub"
 import { auth } from "@/lib/auth"
 import { FREE_BOOKING_LIMIT } from "@/lib/booking"
-import { getBookingCount } from "@/lib/server/booking-repository"
+import { BOOKING_STATUSES } from "@/lib/constants/booking"
+import { resolveDashboardRole } from "@/lib/dashboard"
+import {
+  getBookingCount,
+  getBookings,
+  setBookingStatus,
+} from "@/lib/server/booking-repository"
+import type { BookingStatus, EquipmentBooking } from "@/types"
 
 export interface CreateBookingInput {
   equipmentId: string
@@ -103,6 +110,90 @@ export async function createBooking(
         error instanceof Error
           ? error.message
           : "Could not save the booking. Please try again.",
+    }
+  }
+}
+
+export type UpdateBookingStatusResult =
+  | { success: true; booking: EquipmentBooking }
+  | {
+      success: false
+      error: string
+      code?: "UNAUTHORIZED" | "FORBIDDEN" | "INVALID_STATUS" | "NOT_FOUND"
+    }
+
+function bookingKey(booking: EquipmentBooking): string {
+  return booking.id || booking._id || ""
+}
+
+/**
+ * Owner-only status update for a booking.
+ *
+ * The Express API has no auth layer, so this action verifies the session and
+ * that the booking belongs to equipment owned by the signed-in owner before
+ * forwarding the PATCH request.
+ */
+export async function updateBookingStatus(
+  bookingId: string,
+  status: BookingStatus
+): Promise<UpdateBookingStatusResult> {
+  const session = await auth.api.getSession({ headers: await headers() })
+
+  if (!session) {
+    return {
+      success: false,
+      code: "UNAUTHORIZED",
+      error: "Please sign in to manage bookings.",
+    }
+  }
+
+  if (resolveDashboardRole(session.user.role) !== "Owner") {
+    return {
+      success: false,
+      code: "FORBIDDEN",
+      error: "Only equipment owners can update booking statuses.",
+    }
+  }
+
+  if (!BOOKING_STATUSES.includes(status)) {
+    return {
+      success: false,
+      code: "INVALID_STATUS",
+      error: `"${status}" is not a valid booking status.`,
+    }
+  }
+
+  try {
+    // Scope the lookup to this owner's bookings so one owner can never update
+    // a booking that belongs to another owner's equipment.
+    const ownedBookings = await getBookings({ ownerId: session.user.id })
+    const booking = ownedBookings.find(
+      (candidate) => bookingKey(candidate) === bookingId
+    )
+
+    if (!booking) {
+      return {
+        success: false,
+        code: "NOT_FOUND",
+        error: "This booking does not belong to any of your equipment.",
+      }
+    }
+
+    const updated = await setBookingStatus(bookingId, status)
+
+    revalidatePath("/dashboard/owner/rentals")
+    revalidatePath(`/dashboard/owner/rentals/${booking.equipmentId}`)
+
+    return { success: true, booking: updated }
+  } catch (error) {
+    console.error("[bookings] failed to update booking status:", error)
+
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not update the booking status. Please try again.",
     }
   }
 }
