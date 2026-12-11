@@ -16,8 +16,9 @@ import { Input } from "@/components/ui/input"
 import { NotificationBanner } from "@/components/ui/notification-banner"
 import { StatCard } from "@/components/ui/stat-card"
 import { Button } from "@/components/ui/button"
-import { USER_ROLE_FILTER_ALL, USER_ROLE_OPTIONS } from "@/lib/constants/users"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { updateUserRole } from "@/lib/actions/user"
+import { USER_ROLE_FILTER_ALL, USER_ROLE_OPTIONS } from "@/lib/constants/users"
 import { cn } from "@/lib/utils"
 import type {
   AdminUser,
@@ -47,20 +48,21 @@ function matchesSearch(user: AdminUser, search: string): boolean {
  * Admin user directory: search, role filtering, summary stats and a per-row
  * role control.
  *
- * Role changes are intentionally local-only for now — the Express API has no
- * endpoint for them yet. `handleRoleChange` is the single place to wire the
- * future action into.
+ * Role changes update the row optimistically, then persist through
+ * `updateUserRole`. A failed request rolls the row back and surfaces the API
+ * error in the banner.
  */
 export function AdminUsersManager({
   initialUsers = [],
+  currentUserId,
 }: AdminUsersManagerProps) {
   const [users, setUsers] = React.useState<AdminUser[]>(initialUsers)
   const [searchQuery, setSearchQuery] = React.useState("")
   const debouncedSearch = useDebouncedValue(searchQuery, 250)
   const [roleFilter, setRoleFilter] = React.useState<string>(USER_ROLE_FILTER_ALL)
 
-  // Reserved for the async role update: rows disable while their request runs.
-  const [updatingUserId] = React.useState<string | null>(null)
+  // Row whose role request is in flight; it is disabled until the call settles.
+  const [updatingUserId, setUpdatingUserId] = React.useState<string | null>(null)
   const [notification, setNotification] =
     React.useState<NotificationMessage | null>(null)
 
@@ -94,26 +96,61 @@ export function AdminUsersManager({
   )
 
   const handleRoleChange = React.useCallback(
-    (user: AdminUser, role: UserRole) => {
-      if (user.role === role) return
+    async (user: AdminUser, role: UserRole) => {
+      if (user.role === role || updatingUserId === user.id) return
 
-      // TODO: persist the new role once the admin API exposes an endpoint
-      // (e.g. `await updateUserRole(user.id, role)`), then replace the local
-      // update with the server response. The optimistic update keeps the
-      // control responsive in the meantime.
+      const previousRole = user.role
+
+      setUpdatingUserId(user.id)
       setUsers((current) =>
         current.map((entry) =>
           entry.id === user.id ? { ...entry, role } : entry
         )
       )
 
-      setNotification({
-        type: "info",
-        message: `${user.name} is now ${role}.`,
-        details: "Role changes are not saved yet.",
-      })
+      let saved = false
+
+      try {
+        const result = await updateUserRole(user.id, role)
+
+        if (result.success) {
+          saved = true
+          setUsers((current) =>
+            current.map((entry) =>
+              entry.id === user.id ? result.user : entry
+            )
+          )
+          setNotification({
+            type: "success",
+            message: `${result.user.name} is now ${result.user.role}.`,
+            details: "The role change was saved.",
+          })
+        } else {
+          setNotification({
+            type: "error",
+            message: `Could not change ${user.name}'s role.`,
+            details: result.error,
+          })
+        }
+      } catch (error) {
+        setNotification({
+          type: "error",
+          message: `Could not change ${user.name}'s role.`,
+          details:
+            error instanceof Error ? error.message : "Something went wrong.",
+        })
+      } finally {
+        if (!saved) {
+          setUsers((current) =>
+            current.map((entry) =>
+              entry.id === user.id ? { ...entry, role: previousRole } : entry
+            )
+          )
+        }
+        setUpdatingUserId(null)
+      }
     },
-    []
+    [updatingUserId]
   )
 
   const handleResetFilters = () => {
@@ -227,6 +264,7 @@ export function AdminUsersManager({
             <AdminUsersTable
               users={filteredUsers}
               updatingUserId={updatingUserId}
+              currentUserId={currentUserId}
               onRoleChange={handleRoleChange}
             />
 

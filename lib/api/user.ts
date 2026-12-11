@@ -43,7 +43,7 @@ function readRole(value: unknown): UserRole {
 }
 
 /** Turns a raw user record (BSON ids/dates) into the shape the UI expects. */
-function serializeUser(value: unknown): AdminUser {
+export function serializeUser(value: unknown): AdminUser {
   const record = (value ?? {}) as Record<string, unknown>
   const rawId = record.id ?? record._id
 

@@ -270,11 +270,15 @@ export interface AdminUsersTableProps {
   users: AdminUser[]
   /** User whose role is currently being saved, so the row can be disabled. */
   updatingUserId?: string | null
+  /** Signed-in admin; their own role control is locked to avoid a lockout. */
+  currentUserId?: string
   onRoleChange: (user: AdminUser, role: UserRole) => void
 }
 
 export interface AdminUsersManagerProps {
   initialUsers?: AdminUser[]
+  /** Signed-in admin, so the manager can lock their own row. */
+  currentUserId?: string
 }
 
 // ─── Toasts ───────────────────────────────────────────────────────────────────

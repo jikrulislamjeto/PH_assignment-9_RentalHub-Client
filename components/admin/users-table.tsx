@@ -42,10 +42,11 @@ function formatJoinedDate(value?: string): string {
 export function AdminUsersTable({
   users,
   updatingUserId,
+  currentUserId,
   onRoleChange,
 }: AdminUsersTableProps) {
   return (
-    <Table className="min-w-[720px] table-fixed">
+    <Table className="min-w-180 table-fixed">
       <TableHeader>
         <TableRow>
           <TableHead className={cn(HEAD_CELL, "w-[36%]")}>User</TableHead>
@@ -115,12 +116,23 @@ export function AdminUsersTable({
               </TableCell>
 
               <TableCell className="p-3">
-                <UserRoleToggle
-                  userName={user.name}
-                  value={user.role}
-                  disabled={isUpdating}
-                  onChange={(role) => onRoleChange(user, role)}
-                />
+                {user.id === currentUserId ? (
+                  <span title="You cannot change your own role.">
+                    <UserRoleToggle
+                      userName={user.name}
+                      value={user.role}
+                      disabled
+                      onChange={() => {}}
+                    />
+                  </span>
+                ) : (
+                  <UserRoleToggle
+                    userName={user.name}
+                    value={user.role}
+                    disabled={isUpdating}
+                    onChange={(role) => onRoleChange(user, role)}
+                  />
+                )}
               </TableCell>
             </TableRow>
           )

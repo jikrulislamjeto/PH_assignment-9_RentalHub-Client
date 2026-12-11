@@ -40,7 +40,10 @@ export default async function AdminUsersPage() {
 
   return (
     <main className="p-2 sm:p-6">
-      <AdminUsersManager initialUsers={users} />
+      <AdminUsersManager
+        initialUsers={users}
+        currentUserId={session.user.id}
+      />
     </main>
   )
 }
